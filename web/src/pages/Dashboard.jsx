@@ -1,16 +1,9 @@
-import { useEffect, useState } from 'react';
 import { useStore } from '../store.jsx';
-import { api } from '../api.js';
-import { fmt, currentMonth, getCategoryEmoji, sourceLabel, typeLabel, getNextSalaryDate, daysUntilSalary, fmtDate, fmtDateTime, findAccountByName, sumBalances, spendableTotal, investTotal } from '../utils.js';
+import { fmt, currentMonth, sourceLabel, typeLabel, getNextSalaryDate, daysUntilSalary, fmtDate, fmtDateTime, findAccountByName, spendableTotal, investTotal } from '../utils.js';
 import Icon, { CategoryIcon } from '../components/Icon.jsx';
 
 export default function Dashboard() {
   const { state, user } = useStore();
-  const [summaryTips, setSummaryTips] = useState(null);
-
-  useEffect(() => {
-    api('GET', '/ai/monthly-summary').then(res => setSummaryTips(res.tips || [])).catch(() => setSummaryTips([]));
-  }, []);
   const month = currentMonth();
   const thisIncome = state.incomes.filter(i => i.datetime.startsWith(month));
   const thisExpense = state.expenses.filter(e => e.datetime.startsWith(month));
@@ -22,14 +15,6 @@ export default function Dashboard() {
   const spendable = spendableTotal(state.accounts);
   const invest = investTotal(state.accounts);
   const net = spendable + invest;
-
-  const dep = sumBalances(state.accounts, ['deposit']);
-  const cr = sumBalances(state.accounts, ['crypto']);
-  const br = sumBalances(state.accounts, ['broker']);
-  const parts = [];
-  if (dep) parts.push(`Вклады ${fmt(dep)}`);
-  if (cr) parts.push(`Крипта ${fmt(cr)}`);
-  if (br) parts.push(`Акции ${fmt(br)}`);
 
   const salary = state.salary;
   const nextSalary = getNextSalaryDate(salary);
@@ -54,7 +39,6 @@ export default function Dashboard() {
     <>
       <div className="dashboard-intro">
         <div>
-          <div className="dashboard-eyebrow">ФИНАНСЫ · ОБЗОР</div>
           <h1 className="dashboard-title">Добрый день{user?.first_name ? `, ${user.first_name}` : ''}</h1>
           <p className="dashboard-subtitle">Следите за деньгами и принимайте решения спокойнее.</p>
         </div>
@@ -80,17 +64,6 @@ export default function Dashboard() {
       </div>
       <div className="dashboard-secondary-stats"><span>Инвестиции <b>{fmt(invest)}</b></span><span>Чистый капитал <b>{fmt(net)}</b></span></div>
       </div>
-
-      {summaryTips && summaryTips.length > 0 && (
-        <div className="panel">
-          <div className="panel-header"><span><Icon name="bot" /> AI-сводка месяца</span></div>
-          <div className="settings-form">
-            <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {summaryTips.map((t, i) => <li key={i} className="text-muted" style={{ fontSize: 14 }}>{t}</li>)}
-            </ul>
-          </div>
-        </div>
-      )}
 
       {nextSalary && (
         <div className="salary-countdown-bar" style={{ display: 'flex' }}>

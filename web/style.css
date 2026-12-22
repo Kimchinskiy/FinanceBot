@@ -528,6 +528,31 @@ body {
 .dashboard-secondary-stats { display: flex; justify-content: space-between; gap: 12px; padding: 13px 16px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 15px; color: var(--text-secondary); font-size: 12px; }
 .dashboard-secondary-stats b { display: block; margin-top: 3px; color: var(--text-primary); font-size: 14px; }
 
+/* Operations workspace */
+.operations-page { display: grid; gap: 16px; }
+.operations-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 5px 2px 2px; }
+.operations-heading h2 { font-size: 24px; letter-spacing: -.035em; margin-top: 4px; }
+.operations-heading p { color: var(--text-secondary); font-size: 13px; margin-top: 4px; }
+.operations-kicker { color: var(--text-muted); font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+.operations-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ops-summary-item { display: grid; gap: 5px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 17px; background: var(--bg-surface); }
+.ops-summary-item span { color: var(--text-secondary); font-size: 12px; }
+.ops-summary-item strong { font-size: 20px; letter-spacing: -.025em; }
+.ops-summary-income strong { color: #26954b; }
+.ops-summary-expense strong { color: #d94d4d; }
+.operations-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; padding: 4px 0; }
+.ops-filter-tabs { display: flex; gap: 5px; padding: 4px; border-radius: 999px; background: var(--bg-elevated); }
+.ops-filter-tabs button { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 8px 14px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 13px; cursor: pointer; }
+.ops-filter-tabs button.active { background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-sm); font-weight: 600; }
+.operations-table-panel { border-radius: 19px; }
+.operations-table-panel .panel-header { padding: 16px 20px; }
+.ops-result-count { color: var(--text-muted); font-size: 12px; font-weight: 500; }
+.operations-table-wrap { max-height: min(62vh, 640px); }
+.operations-table th { position: sticky; top: 0; z-index: 1; background: var(--bg-surface); }
+.operations-table td, .operations-table th { padding-left: 18px; padding-right: 18px; }
+.operations-table tbody tr { transition: background .16s ease; }
+.operations-table tbody tr:hover { background: var(--bg-elevated); }
+
 /* ===== SALARY BAR ===== */
 .salary-countdown-bar {
   background: var(--bg-surface);
@@ -927,6 +952,10 @@ body {
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 14px;
 }
+.settings-grid #settings-budgets,
+.settings-grid #settings-ai { grid-column: 1 / -1; }
+.settings-grid #settings-budgets .budget-settings-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.settings-grid #settings-ai { order: 20; }
 .settings-row-3 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -1204,6 +1233,18 @@ body {
   .settings-grid, .settings-row-3 { margin-left: 0; }
   .settings-grid { grid-template-columns: 1fr; }
   .dashboard-intro { align-items: flex-start; flex-direction: column; margin-bottom: 16px; }
+  .operations-heading { align-items: flex-start; flex-direction: column; }
+  .operations-heading > button { width: 100%; }
+  .operations-summary { grid-template-columns: 1fr; gap: 8px; }
+  .ops-summary-item { padding: 12px 14px; }
+  .ops-summary-item strong { font-size: 17px; }
+  .operations-toolbar { align-items: stretch; }
+  .ops-filter-tabs { width: 100%; justify-content: space-between; }
+  .ops-filter-tabs button { justify-content: center; flex: 1; padding-inline: 8px; }
+  .operations-toolbar .filter-row { display: grid; grid-template-columns: 1fr 1fr; }
+  .operations-toolbar .filter-select { width: 100%; }
+  .operations-table-wrap { max-height: none; }
+  .settings-grid #settings-budgets .budget-settings-list { grid-template-columns: 1fr; }
   .dashboard-overview { gap: 11px; }
   .dashboard-balance-card { padding: 21px; }
   .dashboard-quick-links button { font-size: 10px; }

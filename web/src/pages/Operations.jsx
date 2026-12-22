@@ -34,6 +34,8 @@ export default function Operations({ onEdit }) {
     );
   }
   data.sort((a, b) => new Date(b.datetime) - new Date(a.datetime));
+  const incomeTotal = data.filter(item => item.kind === 'income').reduce((sum, item) => sum + Number(item.amount), 0);
+  const expenseTotal = data.filter(item => item.kind === 'expense').reduce((sum, item) => sum + Number(item.amount), 0);
 
   const handleDelete = (item) => {
     confirmAction(`Удалить операцию «${item.description || item.category}»?`, async () => {
@@ -54,19 +56,22 @@ export default function Operations({ onEdit }) {
 
   return (
     <>
-      <div className="page-actions">
-        <button className="btn-primary" data-action="add-expense">+ Добавить операцию</button>
-      </div>
-
-      <div className="modal-tabs ops-tabs">
-        <button className={`tab-btn ${tab === 'all' ? 'active' : ''}`} onClick={() => setTab('all')}>Все</button>
-        <button className={`tab-btn ${tab === 'income' ? 'active' : ''}`} onClick={() => setTab('income')}><Icon name="upTrend" /> Доходы</button>
-        <button className={`tab-btn ${tab === 'expense' ? 'active' : ''}`} onClick={() => setTab('expense')}><Icon name="downTrend" /> Расходы</button>
-      </div>
-
-      <div className="panel">
-        <div className="panel-header">
-          <span>Все операции</span>
+      <section className="operations-page">
+        <div className="operations-heading">
+          <div><span className="operations-kicker">ДЕНЕЖНЫЙ ПОТОК</span><h2>История операций</h2><p>Доходы и расходы в одном месте</p></div>
+          <button className="btn-primary" data-action="add-expense">＋ Добавить операцию</button>
+        </div>
+        <div className="operations-summary">
+          <div className="ops-summary-item"><span>Показано операций</span><strong>{data.length}</strong></div>
+          <div className="ops-summary-item ops-summary-income"><span>Доходы</span><strong>＋{fmt(incomeTotal)}</strong></div>
+          <div className="ops-summary-item ops-summary-expense"><span>Расходы</span><strong>−{fmt(expenseTotal)}</strong></div>
+        </div>
+        <div className="operations-toolbar">
+          <div className="ops-filter-tabs">
+            <button className={tab === 'all' ? 'active' : ''} onClick={() => setTab('all')}>Все</button>
+            <button className={tab === 'income' ? 'active' : ''} onClick={() => setTab('income')}><Icon name="upTrend" /> Доходы</button>
+            <button className={tab === 'expense' ? 'active' : ''} onClick={() => setTab('expense')}><Icon name="downTrend" /> Расходы</button>
+          </div>
           <div className="filter-row">
             <input
               type="search"
@@ -85,8 +90,9 @@ export default function Operations({ onEdit }) {
             </select>
           </div>
         </div>
-        <div className="table-wrap">
-          <table className="data-table">
+        <div className="panel operations-table-panel"><div className="panel-header"><span>Все операции</span><span className="ops-result-count">{data.length} записей</span></div>
+        <div className="table-wrap operations-table-wrap">
+          <table className="data-table operations-table">
             <thead>
               <tr>
                 <th>Дата</th><th>Тип</th><th>Категория</th><th>Счёт</th><th>Описание</th><th>Сумма</th><th></th>
@@ -121,8 +127,8 @@ export default function Operations({ onEdit }) {
               ))}
             </tbody>
           </table>
-        </div>
-      </div>
+        </div></div>
+      </section>
     </>
   );
 }

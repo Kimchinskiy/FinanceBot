@@ -202,11 +202,9 @@ const NAV_ITEMS = [
   { id: 'dashboard', label: 'Обзор' },
   { id: 'operations', label: 'Операции' },
   { id: 'debts', label: 'Долги' },
-  { id: 'mandatory', label: 'Платежи' },
   { id: 'creditcards', label: 'Кредитки' },
   { id: 'assets', label: 'Накопления' },
   { id: 'analytics', label: 'Аналитика' },
-  { id: 'chat', label: 'AI' },
   { id: 'settings', label: 'Ещё' },
 ];
 
