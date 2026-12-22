@@ -63,42 +63,22 @@ export default function Dashboard() {
           <button className="btn-primary dashboard-action" data-action="add-expense">＋ Расход</button>
         </div>
       </div>
-      <div className="cards-grid">
-        <div className="card card-balance card-green">
+      <div className="dashboard-overview">
+      <div className="card dashboard-balance-card">
           <div className="card-body">
-            <div className="card-label">Доступно (нал + безнал)</div>
+            <div className="card-label">Общий баланс</div>
             <div className="card-value">{fmt(spendable)}</div>
-            <div className="card-sub">Наличные {fmt(cashBal)} · Карта {fmt(cardBal)}</div>
+            <div className="balance-pills"><span>Наличные · {fmt(cashBal)}</span><span>Карта · {fmt(cardBal)}</span></div>
           </div>
         </div>
-        <div className="card card-purple">
-          <div className="card-body">
-            <div className="card-label">Активы / Инвестиции</div>
-            <div className="card-value">{fmt(invest)}</div>
-            <div className="card-sub">{parts.length ? parts.join(' · ') : 'Вклады · Крипта · Акции'}</div>
-          </div>
-        </div>
-        <div className="card card-blue">
-          <div className="card-body">
-            <div className="card-label">Чистый капитал</div>
-            <div className="card-value">{fmt(net)}</div>
-            <div className="card-sub">Всего по всем счетам</div>
-          </div>
-        </div>
-        <div className="card card-green">
-          <div className="card-body">
-            <div className="card-label">Доходы (месяц)</div>
-            <div className="card-value">{fmt(totalIncome)}</div>
-            <div className="card-sub">{thisIncome.length} операций</div>
-          </div>
-        </div>
-        <div className="card card-red">
-          <div className="card-body">
-            <div className="card-label">Расходы (месяц)</div>
-            <div className="card-value">{fmt(totalExpense)}</div>
-            <div className="card-sub">{thisExpense.length} операций</div>
-          </div>
-        </div>
+      <div className="dashboard-flow">
+        <div className="flow-income"><span>Доходы</span><strong>+{fmt(totalIncome)}</strong><small>{thisIncome.length} операций</small></div>
+        <div className="flow-expense"><span>Расходы</span><strong>−{fmt(totalExpense)}</strong><small>{thisExpense.length} операций</small></div>
+      </div>
+      <div className="dashboard-quick-links">
+        <button data-nav="operations"><span>↗</span>Операции</button><button data-nav="debts"><span>⚖</span>Обязательства</button><button data-nav="analytics"><span>▦</span>Категории</button><button data-nav="assets"><span>◎</span>Накопления</button>
+      </div>
+      <div className="dashboard-secondary-stats"><span>Инвестиции <b>{fmt(invest)}</b></span><span>Чистый капитал <b>{fmt(net)}</b></span></div>
       </div>
 
       {summaryTips && summaryTips.length > 0 && (

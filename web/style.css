@@ -507,6 +507,27 @@ body {
 .card-balance .card-value { font-size: 40px; font-weight: 700; color: var(--text-primary); }
 .card-sub { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
 
+/* Dashboard refresh: calm, compact finance overview inspired by the reference. */
+.dashboard-overview { display: grid; gap: 14px; margin-bottom: 18px; }
+.dashboard-balance-card { padding: 26px; border: 0; border-radius: 22px; box-shadow: var(--shadow-md); }
+.dashboard-balance-card .card-label { font-size: 15px; color: var(--text-secondary); }
+.dashboard-balance-card .card-value { font-size: clamp(32px, 5vw, 46px); font-weight: 750; letter-spacing: -.045em; }
+.balance-pills { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 16px; }
+.balance-pills span { padding: 8px 14px; border: 1px solid var(--border-bright); border-radius: 999px; color: var(--text-secondary); font-size: 13px; }
+.dashboard-flow { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; border-radius: 19px; }
+.dashboard-flow > div { display: flex; flex-direction: column; padding: 17px 20px; gap: 3px; }
+.flow-income { background: #dcedb2; color: #263512; }
+.flow-expense { background: #ffdddd; color: #482222; }
+.dashboard-flow span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.dashboard-flow strong { font-size: 21px; letter-spacing: -.03em; }
+.dashboard-flow small { font-size: 12px; opacity: .68; }
+.dashboard-quick-links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.dashboard-quick-links button { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 5px; background: transparent; border: 0; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+.dashboard-quick-links button span { display: grid; place-items: center; width: 52px; height: 52px; border: 1px solid var(--border-bright); border-radius: 17px; background: var(--bg-surface); color: var(--text-primary); font-size: 21px; }
+.dashboard-quick-links button:hover span { border-color: var(--accent); color: var(--accent); }
+.dashboard-secondary-stats { display: flex; justify-content: space-between; gap: 12px; padding: 13px 16px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 15px; color: var(--text-secondary); font-size: 12px; }
+.dashboard-secondary-stats b { display: block; margin-top: 3px; color: var(--text-primary); font-size: 14px; }
+
 /* ===== SALARY BAR ===== */
 .salary-countdown-bar {
   background: var(--bg-surface);
@@ -1183,6 +1204,10 @@ body {
   .settings-grid, .settings-row-3 { margin-left: 0; }
   .settings-grid { grid-template-columns: 1fr; }
   .dashboard-intro { align-items: flex-start; flex-direction: column; margin-bottom: 16px; }
+  .dashboard-overview { gap: 11px; }
+  .dashboard-balance-card { padding: 21px; }
+  .dashboard-quick-links button { font-size: 10px; }
+  .dashboard-quick-links button span { width: 48px; height: 48px; }
   .dashboard-title { font-size: 24px; }
   .dashboard-actions { width: 100%; }
   .dashboard-action { flex: 1; }
