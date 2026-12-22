@@ -28,6 +28,7 @@ const BASE = `http://127.0.0.1:${PORT}`;
 
 const tokens = new Map();     // chatId  -> JWT
 const chatByUser = new Map(); // userId  -> chatId  (для рассылки напоминаний)
+const pendingTransactions = new Map(); // chatId -> неподтверждённая операция
 
 // За сколько дней до списания напоминать
 const REMIND_BEFORE_DAYS = parseInt(process.env.REMIND_BEFORE_DAYS || '3', 10);
@@ -68,6 +69,8 @@ function createBot(token, appUrl, db) {
     '/balance — текущий баланс\n' +
     '/платежи — предстоящие обязательные платежи\n' +
     '/сводка — доходы и расходы за месяц\n' +
+    'Напиши «кофе 250 ₽», чтобы добавить расход после подтверждения.\n' +
+    'Для дохода: «доход зарплата 90000 ₽».\n' +
     '/помощь — справка\n\n' +
     '🔔 Я сам пришлю напоминание, когда подойдёт срок очередного платежа.';
 
@@ -149,6 +152,92 @@ function createBot(token, appUrl, db) {
   bot.hears('📊 Сводка', (ctx) => showSummary(ctx));
   bot.hears('ℹ️ Помощь', (ctx) => ctx.reply(helpText, { parse_mode: 'Markdown' }));
 
+  // Быстрый ввод операции: сначала показываем черновик, сохраняем только
+  // после явного подтверждения пользователем.
+  bot.action(/^tx_confirm_(.+)$/, async (ctx) => {
+    const chatId = ctx.chat.id;
+    const pending = pendingTransactions.get(chatId);
+    if (!pending || pending.id !== ctx.match[1]) return ctx.answerCbQuery('Этот черновик уже истёк или заменён');
+    if (pending.saving) return ctx.answerCbQuery('Сохраняю операцию…');
+    pending.saving = true;
+    await ctx.answerCbQuery();
+    try {
+      const tk = await getToken(ctx);
+      const isIncome = pending.type === 'income';
+      await api(isIncome ? '/api/incomes' : '/api/expenses', tk, 'POST', {
+        amount: pending.amount,
+        category: pending.category,
+        description: pending.description,
+        datetime: new Date().toISOString(),
+        source: pending.source,
+      });
+      pendingTransactions.delete(chatId);
+      await ctx.editMessageText(
+        `✅ Записал ${isIncome ? 'доход' : 'расход'}: ${pending.description} — ${rub(pending.amount)}\n` +
+        `Категория: ${pending.category} · Счёт: ${pending.source}`
+      );
+    } catch (e) {
+      pending.saving = false;
+      console.error('Telegram transaction save error:', e.message);
+      await ctx.reply('Не получилось сохранить операцию. Черновик оставил — попробуйте подтвердить ещё раз.');
+    }
+  });
+
+  bot.action(/^tx_cancel_(.+)$/, async (ctx) => {
+    const pending = pendingTransactions.get(ctx.chat.id);
+    if (!pending || pending.id !== ctx.match[1]) return ctx.answerCbQuery('Этот черновик уже истёк или заменён');
+    pendingTransactions.delete(ctx.chat.id);
+    await ctx.answerCbQuery('Операция отменена');
+    await ctx.editMessageText('Операция отменена, ничего не записал.');
+  });
+
+  bot.on('text', async (ctx) => {
+    const input = (ctx.message.text || '').trim();
+    if (!input || input.startsWith('/')) return;
+    if (['💰 Баланс', '📅 Платежи', '📊 Сводка', 'ℹ️ Помощь'].includes(input)) return;
+
+    const parsed = parseQuickTransaction(input);
+    if (!parsed) {
+      await ctx.reply('Не разобрал операцию. Напиши, например: «кофе 250 ₽» или «доход зарплата 90000 ₽».');
+      return;
+    }
+
+    try {
+      const tk = await getToken(ctx);
+      const [settings, accounts] = await Promise.all([
+        api('/api/settings', tk),
+        api('/api/accounts', tk),
+      ]);
+      const isIncome = parsed.type === 'income';
+      const categoryKey = isIncome ? 'income_categories' : 'expense_categories';
+      const defaults = isIncome
+        ? ['Зарплата', 'Фриланс', 'Подработка', 'Подарок', 'Инвестиции', 'Прочее']
+        : ['Еда', 'Транспорт', 'Жильё', 'Одежда', 'Здоровье', 'Развлечения', 'Связь', 'Коммуналка', 'Кредит', 'Прочее'];
+      const categories = parseSettingArray(settings[categoryKey], defaults);
+      const account = chooseTransactionAccount(accounts);
+      const draft = {
+        ...parsed,
+        id: Math.random().toString(36).slice(2, 10),
+        category: inferTransactionCategory(parsed.description, categories, isIncome),
+        source: account?.name || 'Карта',
+        saving: false,
+      };
+      pendingTransactions.set(ctx.chat.id, draft);
+
+      const sign = isIncome ? '🟢 Доход' : '🔴 Расход';
+      await ctx.reply(
+        `Проверь операцию:\n\n${sign}\n${draft.description}\nСумма: ${rub(draft.amount)}\nКатегория: ${draft.category}\nСчёт: ${draft.source}\n\nЗаписать?`,
+        Markup.inlineKeyboard([[
+          Markup.button.callback('✅ Подтвердить', `tx_confirm_${draft.id}`),
+          Markup.button.callback('Отмена', `tx_cancel_${draft.id}`),
+        ]])
+      );
+    } catch (e) {
+      console.error('Telegram transaction draft error:', e.message);
+      await ctx.reply('Не удалось подготовить операцию. Попробуйте ещё раз чуть позже.');
+    }
+  });
+
   async function runBalance(ctx) {
     try {
       const tk = await getToken(ctx);
@@ -166,6 +255,65 @@ function createBot(token, appUrl, db) {
 
 function typeLabel(t) {
   return { monthly: 'ежемесячно', once: 'разово', yearly: 'ежегодно' }[t] || t;
+}
+
+function parseQuickTransaction(input) {
+  let text = input.trim();
+  let type = 'expense';
+  if (/^\+/.test(text) || /^(доход|income)\b/i.test(text)) {
+    type = 'income';
+    text = text.replace(/^\+\s*/, '').replace(/^(доход|income)\s*/i, '');
+  } else {
+    text = text.replace(/^расход\s*/i, '').replace(/^-\s*/, '');
+  }
+
+  const match = text.match(/(\d[\d\s]*(?:[.,]\d{1,2})?)\s*(?:₽|руб(?:лей|ля|\.)?|р)?\s*$/i);
+  if (!match) return null;
+  const amount = Number(match[1].replace(/\s/g, '').replace(',', '.'));
+  const description = text.slice(0, match.index).trim().replace(/[,:;—-]+$/, '').trim();
+  if (!Number.isFinite(amount) || amount <= 0 || amount > 1_000_000_000 || !description) return null;
+  return { type, amount, description };
+}
+
+function parseSettingArray(value, fallback) {
+  try {
+    const parsed = typeof value === 'string' ? JSON.parse(value) : value;
+    return Array.isArray(parsed) && parsed.length ? parsed : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+function chooseTransactionAccount(accounts) {
+  if (!Array.isArray(accounts) || !accounts.length) return null;
+  return accounts.find((a) => a.name === 'Карта') ||
+    accounts.find((a) => a.type === 'card') ||
+    accounts.find((a) => a.type === 'cash') ||
+    accounts[0];
+}
+
+function inferTransactionCategory(description, categories, isIncome) {
+  const text = description.toLocaleLowerCase('ru-RU');
+  const rules = isIncome ? [
+    ['Зарплата', /зарплат|аванс|оклад/],
+    ['Фриланс', /фриланс|заказ|проект/],
+    ['Подработка', /подработ/],
+    ['Подарок', /подар/],
+    ['Инвестиции', /дивиденд|купон|инвест|процент по вкладу/],
+  ] : [
+    ['Еда', /кофе|еда|продукт|магазин|кафе|ресторан|обед|ужин|завтрак|доставк|вкусвилл|пятёрочк|пятерочк/],
+    ['Транспорт', /такси|автобус|метро|бензин|транспорт|парковк/],
+    ['Жильё', /аренд|квартир|жиль[её]|отел/],
+    ['Одежда', /одежд|обув|куртк|футболк/],
+    ['Здоровье', /аптек|врач|лекарств|здоров/],
+    ['Развлечения', /кино|игр|подписк|развлечен|театр/],
+    ['Связь', /интернет|телефон|связь|мобильн/],
+    ['Коммуналка', /коммунал|электричеств|вода|газ/],
+    ['Кредит', /кредит|ипотек/],
+  ];
+  const matched = rules.find(([, pattern]) => pattern.test(text))?.[0];
+  if (matched && categories.includes(matched)) return matched;
+  return categories.includes('Прочее') ? 'Прочее' : categories[0];
 }
 
 /* ── Планировщик напоминаний (раз в сутки + при старте) ── */
@@ -240,3 +388,4 @@ function stopBot() {
 }
 
 module.exports = { createBot, launchBot, stopBot };
+
